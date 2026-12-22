@@ -13,7 +13,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/netip"
 	"strings"
 	"sync"
 
@@ -62,14 +61,12 @@ type Call struct {
 	relay *relay
 
 	stun, dht []string
-	relayIP   netip.Addr
 }
 
 // NewCall prepares a call. Then use Start or Join, once.
 func NewCall(h Handler) *Call {
 	ctx, cancel := context.WithCancel(context.Background())
-	return &Call{h: h, ctx: ctx, cancel: cancel, out: make(chan []byte, 64),
-		relayIP: netip.AddrFrom4([4]byte{127, 0, 0, 1})}
+	return &Call{h: h, ctx: ctx, cancel: cancel, out: make(chan []byte, 64)}
 }
 
 // SetServers replaces the public STUN servers and DHT nodes, given as
@@ -79,17 +76,6 @@ func (c *Call) SetServers(stun, dht string) {
 		return strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ' ' })
 	}
 	c.stun, c.dht = split(stun), split(dht)
-}
-
-// SetRelayIP makes WebRTC reach us at another address of this machine than
-// 127.0.0.1, which Firefox refuses to use. Only IPv4 works.
-func (c *Call) SetRelayIP(ip string) error {
-	a, err := netip.ParseAddr(ip)
-	if err != nil || !a.Is4() {
-		return fmt.Errorf("not an IPv4 address: %q", ip)
-	}
-	c.relayIP = a
-	return nil
 }
 
 // CheckTicket returns a ticket the way Join wants it, from a typed or pasted
@@ -201,7 +187,7 @@ func (c *Call) talk(caller bool, dial func(context.Context, portal.Config) (*por
 	stop := context.AfterFunc(c.ctx, func() { sess.Close() })
 	defer stop()
 
-	r, err := newRelay(sess, c.relayIP)
+	r, err := newRelay(sess)
 	if err != nil {
 		return err
 	}

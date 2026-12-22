@@ -56,7 +56,7 @@ class Media(
         factory = PeerConnectionFactory.builder()
             .setOptions(PeerConnectionFactory.Options().apply {
                 // The only address WebRTC talks to is the core's, on
-                // loopback, so it needs no other network.
+                // this phone, so it needs no network but loopback.
                 networkIgnoreMask = ETHERNET or WIFI or CELLULAR or VPN
                 disableNetworkMonitor = true
             })

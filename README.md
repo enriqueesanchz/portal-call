@@ -64,7 +64,8 @@ STUN and the DHT run on this machine.
 ```
 make test        # the Go core
 make e2e         # a call between two headless Chromes
-make e2e-phone   # calls with the app on a phone or emulator (make install first)
+make e2e-phone   # calls between Chrome or Firefox and the app on a phone or
+                 # emulator (make install first)
 ```
 
 `SHOTS=dir` saves screenshots.

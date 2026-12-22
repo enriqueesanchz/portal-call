@@ -75,9 +75,6 @@ func (s *server) begin(run func(*call.Call)) {
 		}
 	}})
 	c.SetServers(s.stun, s.dht)
-	if ip := localIP(); ip != "" {
-		c.SetRelayIP(ip)
-	}
 	s.call = c
 	run(c)
 }
@@ -172,17 +169,6 @@ func (s *server) routes(host, token string) http.Handler {
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		mux.ServeHTTP(w, r)
 	})
-}
-
-// localIP returns this machine's IPv4 address, or "" when it is offline.
-// Connecting a UDP socket sends nothing.
-func localIP() string {
-	c, err := net.Dial("udp4", "192.0.2.1:9")
-	if err != nil {
-		return ""
-	}
-	defer c.Close()
-	return c.LocalAddr().(*net.UDPAddr).IP.String()
 }
 
 func open(url string) error {

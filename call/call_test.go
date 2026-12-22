@@ -135,7 +135,7 @@ func TestCall(t *testing.T) {
 		t.Fatal(err)
 	}
 	offer := b.want(t, "message ")
-	if strings.Contains(offer, "secret") || !strings.Contains(offer, "127.0.0.1") {
+	if strings.Contains(offer, "secret") || !strings.Contains(offer, cb.relay.addr().Addr().String()) {
 		t.Fatal(offer)
 	}
 	if err := cb.Send(sdp("answer", "bbbb")); err != nil {

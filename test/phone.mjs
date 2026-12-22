@@ -2,7 +2,7 @@
 // INFRA is this machine's address as the phone sees it. See the Makefile.
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { pc, sleep, test } from './lib.mjs';
+import { firefox, pc, sleep, test } from './lib.mjs';
 
 const app = 'io.github.enriqueesanchz.portalcall';
 const adb = (...args) => execFileSync('adb', args, { maxBuffer: 1 << 26 });
@@ -27,6 +27,24 @@ function launch(args = '') {
   const infra = process.env.INFRA;
   sh(`am start -W -n ${app}/.MainActivity --es stun ${infra}:3478,${infra}:3479 --es dht ${infra}:6881 ${args}`);
 }
+async function joinFromPhone(a) {
+  await a.js(`void $('start').click()`);
+  const ticket = await a.until(`$('code').textContent`);
+  launch(`-a android.intent.action.VIEW -d portal-call:${ticket}`);
+  shot('phone-home');
+  await tap('join');
+  await a.until(`pc?.connectionState === 'connected'`);
+}
+async function joinFromPC(a) {
+  sh('logcat -c');
+  await tap('start');
+  await view('qr');
+  await sleep(500);
+  shot('phone-waiting');
+  const ticket = sh('logcat -d -s portal-call:D').match(/.*ticket ([a-z2-7]{56})/s)[1];
+  await a.js(`void ($('ticket').value = '${ticket}', $('join').requestSubmit())`);
+  await a.until(`pc?.connectionState === 'connected'`);
+}
 const audio = `(async () => [...(await pc.getStats()).values()].find(x => x.type === 'inbound-rtp' && x.kind === 'audio').packetsReceived)()`;
 
 test(async () => {
@@ -35,12 +53,7 @@ test(async () => {
   const a = await pc();
 
   console.log('the PC calls');
-  await a.js(`$('start').click()`);
-  const ticket = await a.until(`$('code').textContent`);
-  launch(`-a android.intent.action.VIEW -d portal-call:${ticket}`);
-  shot('phone-home');
-  await tap('join');
-  await a.until(`pc?.connectionState === 'connected'`);
+  await joinFromPhone(a);
   await sleep(8000);
   await a.media();
   shot('phone-call');
@@ -61,15 +74,20 @@ test(async () => {
   await view('start');
 
   console.log('the phone calls');
-  await tap('start');
-  await view('qr');
-  await sleep(500);
-  shot('phone-waiting');
-  const phoneTicket = sh('logcat -d -s portal-call:D').match(/.*ticket ([a-z2-7]{56})/s)[1];
-  await a.js(`$('ticket').value = '${phoneTicket}'; $('join').requestSubmit()`);
-  await a.until(`pc?.connectionState === 'connected'`);
+  await joinFromPC(a);
   await sleep(6000);
   await a.media();
-  await a.js(`$('hangup').click()`);
+  await a.js(`void $('hangup').click()`);
   await view('start', 8000);
+
+  // Firefox is pickier than Chrome about addresses.
+  const f = await firefox();
+  for (const [name, join] of [['Firefox calls', joinFromPhone], ['the phone calls Firefox', joinFromPC]]) {
+    console.log(name);
+    await join(f);
+    await sleep(6000);
+    await f.media();
+    await f.js(`void $('hangup').click()`);
+    await view('start', 8000);
+  }
 });

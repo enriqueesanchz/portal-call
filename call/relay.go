@@ -35,14 +35,28 @@ type relay struct {
 	lastFromApp time.Time
 }
 
-func newRelay(sess *portal.Session, ip netip.Addr) (*relay, error) {
-	c, err := net.ListenUDP("udp4", net.UDPAddrFromAddrPort(netip.AddrPortFrom(ip, 0)))
+func newRelay(sess *portal.Session) (*relay, error) {
+	c, err := net.ListenUDP("udp4", &net.UDPAddr{IP: localIP()})
 	if err != nil {
 		return nil, err
 	}
 	c.SetReadBuffer(1 << 20)
 	c.SetWriteBuffer(1 << 20)
 	return &relay{conn: c, sess: sess}, nil
+}
+
+// localIP returns this machine's IPv4 address, or 127.0.0.1 if it has none.
+//
+// The relay can't always be on 127.0.0.1 because Firefox refuses it, on either
+// side: as the address of its own relay, and as the address that the other
+// side's WebRTC says it sees Firefox at, which is that side's relay.
+func localIP() net.IP {
+	c, err := net.Dial("udp4", "192.0.2.1:9") // sends nothing
+	if err != nil {
+		return net.IPv4(127, 0, 0, 1)
+	}
+	defer c.Close()
+	return c.LocalAddr().(*net.UDPAddr).IP
 }
 
 func (r *relay) addr() netip.AddrPort {

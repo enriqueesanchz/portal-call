@@ -44,6 +44,6 @@ e2e: infra pc
 	$(WITH_INFRA) node test/browser.mjs
 
 # Real calls between this PC and the app on a phone or emulator, in the same
-# network. The app must be installed (make install).
+# network, with Chrome and Firefox. The app must be installed (make install).
 e2e-phone: infra pc
 	$(WITH_INFRA) INFRA=$$(ip -4 route get 1.1.1.1 | sed -n 's/.*src \([0-9.]*\).*/\1/p') node test/phone.mjs

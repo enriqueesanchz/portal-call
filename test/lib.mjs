@@ -1,6 +1,7 @@
-// Drives portal-call on this PC, in a Chrome with a fake camera and microphone.
+// Drives portal-call on this PC, in a Chrome or a Firefox with a fake camera
+// and microphone.
 import { spawn } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const children = [];
@@ -27,17 +28,52 @@ export async function pc() {
     '--autoplay-policy=no-user-gesture-required', '--window-size=1000,700', 'about:blank'], 'stderr', /(ws:\S+)/);
   const port = new URL(ws).port;
   const tab = await (await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent(url)}`, { method: 'PUT' })).json();
-  const sock = new WebSocket(tab.webSocketDebuggerUrl);
-  await new Promise(r => sock.onopen = r);
-  let id = 0;
-  const waiting = {};
-  sock.onmessage = e => { const m = JSON.parse(e.data); waiting[m.id]?.(m.result ?? m); };
-  const cmd = (method, params = {}) => new Promise(r => { waiting[++id] = r; sock.send(JSON.stringify({ id, method, params })); });
+  const cmd = await connect(tab.webSocketDebuggerUrl);
   const js = async expression => {
     const r = await cmd('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
     if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
     return r.result.value;
   };
+  const shot = async file => writeFileSync(file, Buffer.from((await cmd('Page.captureScreenshot')).data, 'base64'));
+  return { shot, ...await ready(js) };
+}
+
+// The same, in Firefox. Its profile is not in /tmp, which a snap can't see.
+export async function firefox() {
+  const url = await run('bin/portal-call', ['--no-open'], 'stdout', /(http:\S+)/);
+  const profile = resolve(`bin/firefox-${++profiles}`);
+  mkdirSync(profile, { recursive: true });
+  writeFileSync(`${profile}/user.js`, `user_pref("media.navigator.streams.fake", true);
+user_pref("media.navigator.permission.disabled", true);
+user_pref("media.autoplay.default", 0);
+`);
+  const ws = await run(process.env.FIREFOX ?? 'firefox', ['--headless', '--no-remote', '--profile', profile,
+    '--remote-debugging-port=0', 'about:blank'], 'stderr', /BiDi listening on (ws:\S+)/);
+  const cmd = await connect(`${ws}/session`);
+  await cmd('session.new', { capabilities: {} });
+  const { context } = (await cmd('browsingContext.getTree')).contexts[0];
+  await cmd('browsingContext.navigate', { context, url, wait: 'complete' });
+  return ready(async expression => {
+    // As JSON, because BiDi has its own encoding for objects.
+    const r = await cmd('script.evaluate', { expression: `(async () => JSON.stringify(await (${expression})))()`,
+      target: { context }, awaitPromise: true });
+    if (r.type !== 'success') throw new Error(JSON.stringify(r));
+    return r.result.value && JSON.parse(r.result.value);
+  });
+}
+
+// Returns a function that sends a command to a browser and waits for its result.
+async function connect(url) {
+  const sock = new WebSocket(url);
+  await new Promise((ok, fail) => { sock.onopen = ok; sock.onerror = fail; });
+  let id = 0;
+  const waiting = {};
+  sock.onmessage = e => { const m = JSON.parse(e.data); waiting[m.id]?.(m.result ?? m); };
+  return (method, params = {}) => new Promise(r => { waiting[++id] = r; sock.send(JSON.stringify({ id, method, params })); });
+}
+
+// Waits for the page to load, given how to run code in it.
+async function ready(js) {
   const until = async (expression, ms = 40000) => {
     for (const end = Date.now() + ms; Date.now() < end; await sleep(200)) {
       const v = await js(expression).catch(() => null);
@@ -45,9 +81,8 @@ export async function pc() {
     }
     throw new Error(`never: ${expression}; page says: ${await js('document.body.innerText')}`);
   };
-  const shot = async file => writeFileSync(file, Buffer.from((await cmd('Page.captureScreenshot')).data, 'base64'));
   await until(`typeof begin === 'function' && events.readyState === 1`);
-  return { js, until, shot, media: () => media(js) };
+  return { js, until, media: () => media(js) };
 }
 
 const stats = `(async () => {
