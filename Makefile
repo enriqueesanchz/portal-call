@@ -81,7 +81,7 @@ ios-project: $(FRAMEWORKS)/WebRTC.xcframework
 
 # For the simulator, installed on the booted one.
 ios-sim: ios-project
-	$(XCODEBUILD) -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 build
+	$(XCODEBUILD) -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=$(shell uname -m) build
 	xcrun simctl install booted ios/build/Build/Products/Debug-iphonesimulator/PortalCall.app
 
 # For a real iPhone. It is not signed: SideStore and the like do that.

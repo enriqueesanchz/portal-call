@@ -15,8 +15,8 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: macos-15
-    timeout-minutes: 45
+    runs-on: macos-15-intel # the arm64 ones are often all taken
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: portal-call
