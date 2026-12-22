@@ -8,13 +8,14 @@ const simctl = (...args) => execFileSync('xcrun', ['simctl', ...args]).toString(
 let log = '';
 let running;
 
-// Starts the app anew, and collects what it logs.
-function launch(...args) {
+// Starts the app anew, and collects what it logs. The first time is slow.
+async function launch(...args) {
   log = '';
   running?.kill();
   running = spawn('xcrun', ['simctl', 'launch', '--console-pty', '--terminate-running-process', 'booted', app,
     '-stun', process.env.PORTAL_STUN, '-dht', process.env.PORTAL_DHT, ...args]);
   for (const out of [running.stdout, running.stderr]) out.on('data', d => { log += d; });
+  await logged(/portal-call (ready)/, 240000);
 }
 async function logged(pattern, ms = 60000) {
   for (const end = Date.now() + ms; Date.now() < end; await sleep(200)) {
@@ -41,19 +42,17 @@ test(async () => {
     simctl('privacy', 'booted', 'grant', 'microphone', app);
     const a = await pc();
 
-    if (process.env.SHOTS) {
-      launch();
-      await sleep(5000);
-      shot('ios-home');
-    }
+    await launch();
+    await sleep(2000);
+    shot('ios-home');
 
     console.log('the PC calls');
     await a.js(`void $('start').click()`);
-    launch('-join', await a.until(`$('code').textContent`));
+    await launch('-join', await a.until(`$('code').textContent`));
     await talk(a, 'ios-joined');
 
     console.log('the iPhone calls');
-    launch('-start', 'YES');
+    await launch('-start', 'YES');
     const ticket = await logged(/portal-call ticket ([a-z2-7]{56})/);
     await sleep(1000);
     shot('ios-waiting');

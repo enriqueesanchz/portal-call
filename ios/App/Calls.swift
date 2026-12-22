@@ -218,6 +218,7 @@ final class Calls: ObservableObject {
     #if DEBUG
     /// test/ios.mjs can't press buttons, so it says what to do in the arguments.
     func runTest() {
+        NSLog("portal-call ready")
         let args = UserDefaults.standard
         stun = args.string(forKey: "stun") ?? ""
         dht = args.string(forKey: "dht") ?? ""
