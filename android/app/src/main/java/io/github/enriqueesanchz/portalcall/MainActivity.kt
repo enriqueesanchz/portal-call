@@ -162,7 +162,9 @@ class MainActivity : ComponentActivity() {
         val hasCamera = Calls.media?.hasCamera == true
         off(ui.mic, !s.mic)
         off(ui.camera, !s.camera || !hasCamera)
-        off(ui.speaker, !s.speaker)
+        // Not dimmed when off: the sound still comes out, of the earpiece or headphones.
+        ui.speaker.setImageResource(if (s.speaker) R.drawable.ic_speaker else R.drawable.ic_earpiece)
+        describe(ui.speaker, s.speaker)
         ui.camera.isEnabled = hasCamera
         ui.flip.isEnabled = hasCamera && s.camera
         ui.local.isVisible = s.phase == Phase.CALL && hasCamera && s.camera
@@ -182,8 +184,10 @@ class MainActivity : ComponentActivity() {
 
     private fun off(button: View, off: Boolean) {
         button.isSelected = off
-        ViewCompat.setStateDescription(button, if (off) "Off" else "On")
+        describe(button, !off)
     }
+
+    private fun describe(button: View, on: Boolean) = ViewCompat.setStateDescription(button, if (on) "On" else "Off")
 
     private fun showVideo(m: Media?) {
         if (m === shown) return
