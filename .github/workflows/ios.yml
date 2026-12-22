@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 45
     defaults:
       run:
@@ -36,7 +36,7 @@ jobs:
           name: portal-call-ipa
           path: portal-call/bin/portal-call.ipa
       - name: boot a simulator
-        run: xcrun simctl bootstatus "$(xcrun simctl create test 'iPhone 17')" -b
+        run: xcrun simctl bootstatus "$(xcrun simctl create test 'iPhone 16')" -b
       - run: make ios-sim
       - run: mkdir shots && make e2e-ios
         env:
