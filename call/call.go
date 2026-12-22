@@ -79,17 +79,26 @@ func (c *Call) SetServers(stun, dht string) {
 }
 
 // CheckTicket returns a ticket the way Join wants it, from a typed or pasted
-// one or from a portal-call: link, or fails if it is not one.
+// one or from a link, or fails if it is not one.
 func CheckTicket(text string) (string, error) {
 	text = strings.TrimSpace(text)
-	if i := strings.Index(strings.ToLower(text), Scheme); i >= 0 {
-		text = text[i+len(Scheme):]
+	for _, link := range []string{Link, Scheme} {
+		if i := strings.Index(strings.ToLower(text), link); i >= 0 {
+			text = text[i+len(link):]
+		}
 	}
-	return portal.ParseTicket(text)
+	// GNOME hands portal-call:X over as portal-call:///X.
+	return portal.ParseTicket(strings.TrimLeft(text, "/"))
 }
 
 // Scheme starts the links, and the QR codes, that carry a ticket.
 const Scheme = "portal-call:"
+
+// Link starts the links to send to people: messaging apps only make web
+// addresses clickable. The ticket goes after the #, which browsers keep to
+// themselves. The app opens these; elsewhere they lead to a page that opens
+// the Scheme link.
+const Link = "https://enriqueesanchz.github.io/call/#"
 
 // Start creates a ticket and waits for the other side.
 func (c *Call) Start() {

@@ -29,8 +29,8 @@ function launch(args = '') {
 }
 async function joinFromPhone(a) {
   await a.js(`void $('start').click()`);
-  const ticket = await a.until(`$('code').textContent`);
-  launch(`-a android.intent.action.VIEW -d portal-call:${ticket}`);
+  const link = await a.until(`invite`);
+  launch(`-a android.intent.action.VIEW -d "${link}"`);
   shot('phone-home');
   await tap('join');
   await a.until(`pc?.connectionState === 'connected'`);

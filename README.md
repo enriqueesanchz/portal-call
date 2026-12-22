@@ -4,8 +4,8 @@ Video calls between Android phones and PCs, directly from one to the other
 with [portal](https://github.com/enriqueesanchz/portal): no accounts, no
 server in between.
 
-One side makes a ticket and the other scans it, or gets it as text. A ticket
-works once, for 15 minutes.
+One side makes a ticket and the other scans it, or gets it as a link that
+opens the app with the ticket filled in. A ticket works once, for 15 minutes.
 
 ## Build
 
@@ -15,6 +15,7 @@ It needs the `portal` checkout next to this one, on a branch with
 ```
 make pc        # bin/portal-call (needs Go 1.26)
 make apk       # the Android app, built in Docker (the image takes 4 GB)
+make link      # Linux: opens portal-call: links with bin/portal-call
 make install   # builds it and installs it on the phone that adb sees
 ```
 
@@ -44,6 +45,11 @@ Firefox work. The app needs Android 10 or later.
   an `sdp`, and `state` with whether `mic` and `camera` are on. The side that
   made the ticket sends the offer. There is only ever one: both kinds of media
   are negotiated from the start, even without a camera.
+- **Links** are `https://enriqueesanchz.github.io/call/#TICKET`; the site never
+  gets the ticket. Android opens them with the app if the site's
+  `.well-known/assetlinks.json` has the key that signed it, which here is the
+  debug key in the `portal-call-cache` Docker volume. Otherwise, and on PCs,
+  a page there opens the app through a `portal-call:` link.
 - **Media is encrypted twice**, by WebRTC (which can't turn it off) and by
   portal.
 - On Android a foreground service keeps the call going in the background,

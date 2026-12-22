@@ -47,12 +47,12 @@
 <main id="waiting" hidden>
   <div id="invite" hidden>
     <img id="qr" alt="QR code with the ticket">
-    <p>Scan this with the phone app, or send the ticket to the other person. It works once, for 15 minutes.</p>
+    <p>Scan this with the phone app, or send the link to the other person. It works once, for 15 minutes.</p>
     <code id="code"></code>
   </div>
   <p id="progress" role="status"></p>
   <div class="row">
-    <button id="copy" hidden>Copy ticket</button>
+    <button id="copy" hidden>Copy link</button>
     <button id="cancel">Cancel</button>
   </div>
 </main>
@@ -77,7 +77,7 @@ const post = async (path, body) => {
 };
 const send = message => post('send', JSON.stringify(message));
 
-let media, pc, peer, steps = Promise.resolve();
+let media, pc, peer, invite, steps = Promise.resolve();
 
 function show(id) {
   for (const s of ['home', 'waiting', 'call']) $(s).hidden = s !== id;
@@ -176,7 +176,8 @@ async function message(m) {
 
 const on = {
   ticket(ticket, link) {
-    $('qr').src = `/qr?token=${token}&text=${encodeURIComponent(link)}`;
+    $('qr').src = `/qr?token=${token}&text=${encodeURIComponent('portal-call:' + ticket)}`;
+    invite = link;
     $('code').textContent = ticket;
     $('invite').hidden = $('copy').hidden = false;
   },
@@ -199,9 +200,14 @@ $('start').onclick = () => begin('start');
 $('join').onsubmit = e => { e.preventDefault(); begin('join', $('ticket').value); };
 $('hangup').onclick = $('cancel').onclick = () => post('hangup');
 $('copy').onclick = async () => {
-  await navigator.clipboard.writeText($('code').textContent);
+  await navigator.clipboard.writeText(invite);
   $('copy').textContent = 'Copied';
-  setTimeout(() => $('copy').textContent = 'Copy ticket', 1500);
+  setTimeout(() => $('copy').textContent = 'Copy link', 1500);
 };
+// Opened from a link: the user decides whether to call.
+if (location.hash) {
+  $('ticket').value = location.hash.slice(1);
+  history.replaceState(null, '', location.pathname + location.search);
+}
 </script>
 </html>

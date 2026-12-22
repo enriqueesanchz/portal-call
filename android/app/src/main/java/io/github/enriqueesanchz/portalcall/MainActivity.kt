@@ -66,7 +66,7 @@ class MainActivity : ComponentActivity() {
             (action == EditorInfo.IME_ACTION_GO).also { if (it) join(ui.ticket.text.toString()) }
         }
         ui.share.setOnClickListener {
-            val text = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, Calls.state.ticket)
+            val text = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, Core.Link + Calls.state.ticket)
             startActivity(Intent.createChooser(text, getString(R.string.share)))
         }
         ui.cancel.setOnClickListener { Calls.hangUp() }
@@ -113,7 +113,11 @@ class MainActivity : ComponentActivity() {
             intent.getStringExtra("dht")?.let { Calls.dht = it }
         }
         if (intent.action == Intent.ACTION_VIEW && Calls.state.phase == Phase.HOME) {
-            ui.ticket.setText(intent.data?.schemeSpecificPart)
+            try {
+                ui.ticket.setText(Core.checkTicket(intent.dataString.orEmpty()))
+            } catch (_: Exception) {
+                Calls.showError(getString(R.string.bad_ticket))
+            }
         }
     }
 

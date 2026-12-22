@@ -51,7 +51,7 @@ type server struct {
 // handler passes a call's events to the page.
 type handler struct{ send func(event) }
 
-func (h handler) OnTicket(t string)      { h.send(event{"ticket", t, call.Scheme + t}) }
+func (h handler) OnTicket(t string)      { h.send(event{"ticket", t, call.Link + t}) }
 func (h handler) OnProgress(text string) { h.send(event{"progress", text, nil}) }
 func (h handler) OnConnected(c bool)     { h.send(event{"connected", c, nil}) }
 func (h handler) OnMessage(m string)     { h.send(event{"message", json.RawMessage(m), nil}) }
@@ -187,7 +187,18 @@ func main() {
 	noOpen := flag.Bool("no-open", false, "only print the page's address")
 	stun := flag.String("stun", os.Getenv("PORTAL_STUN"), "STUN servers, comma-separated (env PORTAL_STUN)")
 	dht := flag.String("dht", os.Getenv("PORTAL_DHT"), "DHT bootstrap nodes, comma-separated (env PORTAL_DHT)")
+	flag.Usage = func() {
+		fmt.Fprintln(flag.CommandLine.Output(), "usage: portal-call [flags] [TICKET or link]")
+		flag.PrintDefaults()
+	}
 	flag.Parse()
+	var ticket string
+	if flag.NArg() > 0 {
+		var err error
+		if ticket, err = call.CheckTicket(flag.Arg(0)); err != nil {
+			log.Fatal(err)
+		}
+	}
 
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -198,6 +209,9 @@ func main() {
 	go func() { log.Fatal(http.Serve(l, s.routes(host, token))) }()
 
 	url := fmt.Sprintf("http://%s/?token=%s", host, token)
+	if ticket != "" { // the page fills it in
+		url += "#" + ticket
+	}
 	fmt.Printf("%s\nCtrl+C to quit\n", url)
 	if !*noOpen {
 		if err := open(url); err != nil {

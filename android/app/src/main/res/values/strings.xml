@@ -6,9 +6,9 @@
     <string name="scan_prompt">Scan the QR code on the other person\'s screen</string>
     <string name="ticket_hint">or paste a ticket</string>
     <string name="join">Join</string>
-    <string name="invite">Let the other person scan this, or send them the ticket. It works once, for 15 minutes.</string>
+    <string name="invite">Let the other person scan this, or send them the link. It works once, for 15 minutes.</string>
     <string name="qr">QR code with the ticket</string>
-    <string name="share">Send ticket</string>
+    <string name="share">Send link</string>
     <string name="cancel">Cancel</string>
     <string name="starting">Starting…</string>
     <string name="mic">Microphone</string>

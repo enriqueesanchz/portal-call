@@ -79,6 +79,12 @@ func TestCheckTicket(t *testing.T) {
 	if _, err := CheckTicket("portal-call:nope"); !errors.Is(err, portal.ErrTicketInvalid) {
 		t.Error(err)
 	}
+	const ticket = "aaaqeayeaudaocajbifqydiob4ibceqtcqkrmfyydenbwha5dyp73lzo"
+	for _, prefix := range []string{"", Scheme, Scheme + "///", Link, "Join me: " + Link} {
+		if got, err := CheckTicket(prefix + ticket + "\n"); err != nil || got != ticket {
+			t.Errorf("%q: got %q, %v", prefix, got, err)
+		}
+	}
 }
 
 type recorder struct{ events chan string }

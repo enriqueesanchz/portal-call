@@ -5,12 +5,22 @@ DOCKER := docker run --rm --init -u $(shell id -u):$(shell id -g) \
 	-v portal-call-cache:/cache portal-call-dev
 APK := android/app/build/outputs/apk/debug/app-debug.apk
 
-.PHONY: all pc image core apk install test e2e e2e-phone infra
+.PHONY: all pc link image core apk install test e2e e2e-phone infra
 
 all: pc apk
 
 pc:
 	go build -trimpath -ldflags='-s -w' -o bin/portal-call .
+
+# Makes this Linux desktop open portal-call: links with bin/portal-call.
+APPS := $(or $(XDG_DATA_HOME),$(HOME)/.local/share)/applications
+link: pc
+	mkdir -p $(APPS)
+	printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=portal-call' \
+		'Exec="$(CURDIR)/bin/portal-call" %u' 'Terminal=true' \
+		'MimeType=x-scheme-handler/portal-call;' > $(APPS)/portal-call.desktop
+	update-desktop-database $(APPS)
+	xdg-mime default portal-call.desktop x-scheme-handler/portal-call
 
 image:
 	docker build -q -t portal-call-dev -f docker/Dockerfile docker

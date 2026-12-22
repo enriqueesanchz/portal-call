@@ -32,6 +32,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="portal-call" />
             </intent-filter>
+            <!-- call.Link. Its site has to list this app's signing key. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="enriqueesanchz.github.io" android:path="/call/" />
+            </intent-filter>
         </activity>
         <service
             android:name=".CallService"
