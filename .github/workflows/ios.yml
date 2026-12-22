@@ -29,7 +29,12 @@ jobs:
         with:
           go-version-file: portal-call/go.mod
           cache-dependency-path: portal-call/go.sum
-      - run: brew install xcodegen
+      - name: install XcodeGen # Homebrew has to build it, for 15 minutes
+        run: |
+          curl -fsSLo x.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo '85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  x.zip' | shasum -a 256 -c
+          unzip -q x.zip -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
       - run: make ipa
       - uses: actions/upload-artifact@v7
         with:

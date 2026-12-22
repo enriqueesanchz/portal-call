@@ -19,7 +19,7 @@ make link      # Linux: opens portal-call: links with bin/portal-call
 make install   # builds it and installs it on the phone that adb sees
 ```
 
-The iPhone app is a first version, with audio only. `make ipa` builds it on a
+The iPhone app has only been tried in the simulator. `make ipa` builds it on a
 Mac, unsigned; GitHub Actions does it on every push and keeps it as an
 artifact. To install it without paying Apple, sign it with your own Apple ID
 using SideStore or the like, and renew it every 7 days.

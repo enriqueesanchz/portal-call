@@ -6,18 +6,18 @@ struct ContentView: View {
     @ObservedObject var calls: Calls
 
     var body: some View {
-        VStack(spacing: 20) {
-            switch calls.phase {
-            case .home: home
-            case .waiting: waiting
-            case .call: call
+        if calls.phase == .call {
+            CallView(calls: calls)
+        } else {
+            VStack(spacing: 20) {
+                if calls.phase == .home { home } else { waiting }
             }
+            .multilineTextAlignment(.center)
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+            .padding(24)
+            .frame(maxWidth: 480, maxHeight: .infinity)
         }
-        .multilineTextAlignment(.center)
-        .buttonStyle(.bordered)
-        .controlSize(.large)
-        .padding(24)
-        .frame(maxWidth: 480, maxHeight: .infinity)
     }
 
     @ViewBuilder private var home: some View {
@@ -47,25 +47,6 @@ struct ContentView: View {
         }
         Text(calls.progress).foregroundStyle(.secondary)
         Button("Cancel") { calls.hangUp() }
-    }
-
-    @ViewBuilder private var call: some View {
-        Spacer()
-        Text(note).font(.title2)
-        Spacer()
-        Button(calls.mic ? "Mic on" : "Mic off", systemImage: calls.mic ? "mic.fill" : "mic.slash.fill") {
-            calls.toggleMic()
-        }
-        Button("Hang up", systemImage: "phone.down.fill", role: .destructive) { calls.hangUp() }
-            .buttonStyle(.borderedProminent)
-    }
-
-    private var note: String {
-        switch calls.connection {
-        case .connected: return calls.peerMic ? "In a call" : "Their mic is off"
-        case .disconnected, .failed: return "Bad connection…"
-        default: return "Connecting…"
-        }
     }
 
     private func qr(_ text: String) -> UIImage? {

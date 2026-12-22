@@ -13,12 +13,24 @@ final class Calls: ObservableObject {
     @Published private(set) var ticket: String?
     @Published private(set) var progress = ""
     @Published private(set) var mic = true
+    @Published private(set) var camera = true
+    @Published private(set) var hasCamera = false
+    @Published private(set) var frontCamera = true
     @Published private(set) var peerMic = true
+    @Published private(set) var peerCamera = true
+    @Published private(set) var peerVideo: RTCVideoTrack?
     @Published private(set) var connection = RTCPeerConnectionState.new
     @Published var typed = ""
 
     private var call: CallCall?
     private var media: Media?
+
+    var video: RTCVideoTrack? { media?.video }
+
+    /// Whether the user sees us. We only film then: iOS allows no more.
+    var visible = true {
+        didSet { if visible != oldValue { updateMedia() } }
+    }
 
     /// For tests: STUN servers and DHT nodes instead of the public ones.
     private var stun = ""
@@ -40,8 +52,24 @@ final class Calls: ObservableObject {
 
     func toggleMic() {
         mic.toggle()
-        media?.setMic(mic)
-        sendState()
+        updateMedia()
+    }
+
+    func toggleCamera() {
+        camera.toggle()
+        updateMedia()
+    }
+
+    func flip() {
+        media?.flip()
+        frontCamera = media?.frontCamera ?? true
+    }
+
+    private func updateMedia() {
+        guard let media else { return }
+        media.setMic(mic)
+        media.setCamera(camera && visible)
+        send(["type": "state", "mic": mic, "camera": camera && visible && hasCamera])
     }
 
     private func check(_ text: String) -> String? {
@@ -51,27 +79,37 @@ final class Calls: ObservableObject {
         return failure == nil ? ticket : nil
     }
 
-    private func begin(_ run: @escaping (CallCall) -> Void) {
-        AVCaptureDevice.requestAccess(for: .audio) { granted in
-            DispatchQueue.main.async {
-                guard self.call == nil else { return }
-                guard granted else {
-                    self.error = "Allow the microphone in Settings to make calls"
-                    return
-                }
-                let events = Events(self)
-                guard let call = CallNewCall(events) else { return }
-                events.call = call
-                self.call = call
-                self.typed = ""
-                self.error = ""
-                self.progress = "Starting…"
-                self.phase = .waiting
-                // iOS stops the app when the screen locks, unless it is playing sound.
-                UIApplication.shared.isIdleTimerDisabled = true
-                call.setServers(self.stun, dht: self.dht)
-                run(call)
+    /// Asks for the microphone, which is a must, and the camera, which is not.
+    private func askPermissions(_ then: @escaping (_ mic: Bool) -> Void) {
+        AVCaptureDevice.requestAccess(for: .audio) { mic in
+            guard mic, !RTCCameraVideoCapturer.captureDevices().isEmpty else {
+                return DispatchQueue.main.async { then(mic) }
             }
+            AVCaptureDevice.requestAccess(for: .video) { _ in
+                DispatchQueue.main.async { then(mic) }
+            }
+        }
+    }
+
+    private func begin(_ run: @escaping (CallCall) -> Void) {
+        askPermissions { granted in
+            guard self.call == nil else { return }
+            guard granted else {
+                self.error = "Allow the microphone in Settings to make calls"
+                return
+            }
+            let events = Events(self)
+            guard let call = CallNewCall(events) else { return }
+            events.call = call
+            self.call = call
+            self.typed = ""
+            self.error = ""
+            self.progress = "Starting…"
+            self.phase = .waiting
+            // iOS stops the app when the screen locks, unless it is playing sound.
+            UIApplication.shared.isIdleTimerDisabled = true
+            call.setServers(self.stun, dht: self.dht)
+            run(call)
         }
     }
 
@@ -79,8 +117,6 @@ final class Calls: ObservableObject {
         guard let json = try? JSONSerialization.data(withJSONObject: message) else { return }
         try? call?.send(String(decoding: json, as: UTF8.self)) // fails if it just ended: onEnded follows
     }
-
-    private func sendState() { send(["type": "state", "mic": mic, "camera": false]) }
 
     private func connected(caller: Bool) {
         let call = self.call
@@ -90,11 +126,13 @@ final class Calls: ObservableObject {
         }
         media = Media(
             send: { type, sdp in onMain { self.send(["type": type, "sdp": sdp]) } },
+            onVideo: { v in onMain { self.peerVideo = v } },
             onState: { s in onMain { self.connection = s } },
             onError: { e in onMain { self.fail(e) } })
         guard let media else { return fail("WebRTC did not start") }
+        hasCamera = media.hasCamera
         phase = .call
-        sendState()
+        updateMedia()
         if caller { media.offer() }
     }
 
@@ -106,6 +144,7 @@ final class Calls: ObservableObject {
             media?.receive(type, sdp)
         case "state":
             peerMic = m["mic"] as? Bool ?? false
+            peerCamera = m["camera"] as? Bool ?? false
         default: break
         }
     }
@@ -117,13 +156,17 @@ final class Calls: ObservableObject {
 
     private func ended(_ reason: String) {
         call = nil
+        peerVideo = nil
         media?.close()
         media = nil
         phase = .home
         error = reason
         ticket = nil
         mic = true
+        camera = true
+        frontCamera = true
         peerMic = true
+        peerCamera = true
         connection = .new
         UIApplication.shared.isIdleTimerDisabled = false
     }
@@ -165,7 +208,7 @@ final class Calls: ObservableObject {
             join()
         }
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
-            self.media?.audioReceived { NSLog("portal-call audio %d", $0) }
+            self.media?.received { NSLog("portal-call audio %d, frames %d", $0, $1) }
         }
     }
     #endif

@@ -1,5 +1,5 @@
 // Calls between a Chrome on this Mac and the app in the booted iOS
-// simulator, with audio only. See the Makefile.
+// simulator, which sends a made-up video. See the Makefile.
 import { execFileSync, spawn } from 'node:child_process';
 import { pc, sleep, test } from './lib.mjs';
 
@@ -24,12 +24,13 @@ async function logged(pattern, ms = 60000) {
   throw new Error(`the app never logged ${pattern}: ${log.slice(-5000)}`);
 }
 const shot = name => { if (process.env.SHOTS) simctl('io', 'booted', 'screenshot', `${process.env.SHOTS}/${name}.png`); };
-const heard = `(async () => [...(await pc.getStats()).values()].find(x => x.type === 'inbound-rtp' && x.kind === 'audio')?.packetsReceived > 100)()`;
 
 async function talk(a, name) {
   await a.until(`pc?.connectionState === 'connected'`);
-  await logged(/portal-call audio (\d{3,})/);
-  await a.until(heard);
+  await logged(/portal-call audio \d{3,}, frames (\d{2,})/);
+  await sleep(8000);
+  await a.media();
+  if (process.env.SHOTS) await a.shot(`${process.env.SHOTS}/${name}-pc.png`);
   shot(name);
   await a.js(`$('hangup').click()`);
   await a.until(`!$('home').hidden`);
