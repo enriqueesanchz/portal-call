@@ -1,0 +1,30 @@
+<resources>
+    <string name="app_name">portal-call</string>
+    <string name="intro">Calls go directly between the two of you, encrypted, with no server in between.</string>
+    <string name="new_call">New call</string>
+    <string name="scan">Scan a QR code</string>
+    <string name="scan_prompt">Scan the QR code on the other person\'s screen</string>
+    <string name="ticket_hint">or paste a ticket</string>
+    <string name="join">Join</string>
+    <string name="invite">Let the other person scan this, or send them the ticket. It works once, for 15 minutes.</string>
+    <string name="qr">QR code with the ticket</string>
+    <string name="share">Send ticket</string>
+    <string name="cancel">Cancel</string>
+    <string name="starting">Starting…</string>
+    <string name="mic">Microphone</string>
+    <string name="camera">Camera</string>
+    <string name="flip">Switch camera</string>
+    <string name="speaker">Speaker</string>
+    <string name="hang_up">Hang up</string>
+    <string name="connecting">Connecting…</string>
+    <string name="bad_connection">Bad connection…</string>
+    <string name="peer_mic_off">Their mic is off</string>
+    <string name="peer_camera_off">Their camera is off</string>
+    <string name="peer_both_off">Their mic and camera are off</string>
+    <string name="need_mic">Allow the microphone to make calls</string>
+    <string name="bad_ticket">That is not a valid ticket</string>
+    <string name="call_failed">Call failed: %s</string>
+    <string name="channel">Ongoing calls</string>
+    <string name="waiting_notification">Waiting for the other side</string>
+    <string name="call_notification">In a call</string>
+</resources>

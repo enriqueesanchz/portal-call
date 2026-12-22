@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+
+    <FrameLayout android:id="@+id/call" android:visibility="gone" android:background="#000000"
+        android:layout_width="match_parent" android:layout_height="match_parent">
+        <org.webrtc.SurfaceViewRenderer android:id="@+id/remote" android:layout_gravity="center"
+            android:layout_width="wrap_content" android:layout_height="wrap_content" />
+    </FrameLayout>
+
+    <FrameLayout android:id="@+id/insets"
+        android:layout_width="match_parent" android:layout_height="match_parent">
+
+        <FrameLayout android:id="@+id/controls" android:visibility="gone"
+            android:layout_width="match_parent" android:layout_height="match_parent">
+            <org.webrtc.SurfaceViewRenderer android:id="@+id/local" android:layout_gravity="top|end"
+                android:layout_margin="16dp" android:layout_width="108dp" android:layout_height="160dp" />
+            <TextView android:id="@+id/note" android:layout_gravity="top|start" android:layout_margin="16dp"
+                android:background="@drawable/round" android:paddingHorizontal="14dp" android:paddingVertical="6dp"
+                android:textColor="@color/text" android:accessibilityLiveRegion="polite"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <LinearLayout android:layout_gravity="bottom|center_horizontal" android:layout_marginBottom="24dp"
+                android:layout_width="wrap_content" android:layout_height="wrap_content">
+                <ImageButton android:id="@+id/mic" style="@style/Round" android:src="@drawable/ic_mic" android:contentDescription="@string/mic" />
+                <ImageButton android:id="@+id/camera" style="@style/Round" android:src="@drawable/ic_camera" android:contentDescription="@string/camera" />
+                <ImageButton android:id="@+id/flip" style="@style/Round" android:src="@drawable/ic_flip" android:contentDescription="@string/flip" />
+                <ImageButton android:id="@+id/speaker" style="@style/Round" android:src="@drawable/ic_speaker" android:contentDescription="@string/speaker" />
+                <ImageButton android:id="@+id/hang_up" style="@style/Round" android:background="@drawable/round_red" android:src="@drawable/ic_hang_up" android:contentDescription="@string/hang_up" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <ScrollView android:id="@+id/home" android:fillViewport="true"
+            android:layout_width="match_parent" android:layout_height="match_parent">
+            <LinearLayout android:orientation="vertical" android:gravity="center" android:padding="24dp"
+                android:layout_width="match_parent" android:layout_height="wrap_content">
+                <TextView android:text="@string/app_name" android:textSize="28sp" android:textStyle="bold" android:textColor="@color/text"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                <TextView android:text="@string/intro" android:gravity="center" android:textSize="16sp" android:textColor="@color/dim"
+                    android:layout_marginVertical="16dp" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                <Button android:id="@+id/start" style="@style/Wide" android:background="@drawable/button_primary" android:text="@string/new_call" />
+                <Button android:id="@+id/scan" style="@style/Wide" android:text="@string/scan" />
+                <LinearLayout android:layout_marginTop="12dp" android:layout_width="match_parent" android:layout_height="wrap_content">
+                    <EditText android:id="@+id/ticket" android:hint="@string/ticket_hint" android:inputType="textNoSuggestions|textVisiblePassword"
+                        android:imeOptions="actionGo" android:importantForAutofill="no" android:textColorHint="@color/dim"
+                        android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" />
+                    <Button android:id="@+id/join" style="@style/Wide" android:layout_width="96dp" android:layout_marginTop="0dp"
+                        android:layout_marginStart="8dp" android:text="@string/join" />
+                </LinearLayout>
+                <TextView android:id="@+id/error" android:gravity="center" android:textSize="16sp" android:textColor="@color/error"
+                    android:layout_marginTop="16dp" android:minLines="2" android:accessibilityLiveRegion="assertive"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            </LinearLayout>
+        </ScrollView>
+
+        <ScrollView android:id="@+id/waiting" android:visibility="gone" android:fillViewport="true"
+            android:layout_width="match_parent" android:layout_height="match_parent">
+            <LinearLayout android:orientation="vertical" android:gravity="center" android:padding="24dp"
+                android:layout_width="match_parent" android:layout_height="wrap_content">
+                <LinearLayout android:id="@+id/invite" android:orientation="vertical" android:gravity="center_horizontal"
+                    android:layout_width="match_parent" android:layout_height="wrap_content">
+                    <ImageView android:id="@+id/qr" android:contentDescription="@string/qr"
+                        android:layout_width="260dp" android:layout_height="260dp" />
+                    <TextView android:text="@string/invite" android:gravity="center" android:textSize="16sp" android:textColor="@color/dim"
+                        android:layout_marginTop="16dp" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                    <Button android:id="@+id/share" style="@style/Wide" android:background="@drawable/button_primary" android:text="@string/share" />
+                </LinearLayout>
+                <Button android:id="@+id/cancel" style="@style/Wide" android:text="@string/cancel" />
+                <TextView android:id="@+id/progress" android:gravity="center" android:textSize="16sp" android:textColor="@color/text"
+                    android:layout_marginTop="20dp" android:accessibilityLiveRegion="polite"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            </LinearLayout>
+        </ScrollView>
+    </FrameLayout>
+</FrameLayout>

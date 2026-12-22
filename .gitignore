@@ -1,0 +1,7 @@
+/portal-call
+/bin/
+/android/app/libs/
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties

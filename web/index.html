@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>portal-call</title>
+<style>
+  :root { --bg: #0e1116; --panel: #1a1f27; --line: #323a46; --text: #eef1f5; --dim: #a3adba;
+          --blue: #3d8bfd; --orange: #ff8a3d; --red: #e5484d; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; height: 100dvh; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+  main { min-height: 100%; display: grid; place-content: center; justify-items: center; gap: 20px; padding: 24px; text-align: center; }
+  h1 { margin: 0; font-size: 28px; }
+  p { margin: 0; color: var(--dim); max-width: 42ch; }
+  button { font: inherit; font-weight: 600; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+           border-radius: 10px; padding: 12px 20px; cursor: pointer; }
+  button:hover { border-color: var(--dim); }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .primary { background: var(--blue); border-color: var(--blue); color: #06101f; }
+  form { display: flex; gap: 8px; width: min(480px, 88vw); }
+  input { flex: 1; min-width: 0; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  #error { color: #ff9ea1; }
+  #qr { width: 240px; border-radius: 12px; background: #fff; }
+  code { display: block; max-width: 34ch; word-break: break-all; font-size: 15px; user-select: all; }
+  #invite { display: grid; justify-items: center; gap: 16px; }
+  .row { display: flex; gap: 12px; }
+  #call { position: fixed; inset: 0; background: #000; }
+  #remote { width: 100%; height: 100%; object-fit: contain; }
+  #local { position: absolute; right: 16px; top: 16px; width: min(22vw, 240px); border-radius: 12px; background: var(--panel); transform: scaleX(-1); }
+  #note { position: absolute; left: 50%; top: 24px; translate: -50%; padding: 6px 14px; border-radius: 99px; background: #000b; }
+  #bar { position: absolute; left: 50%; bottom: 24px; translate: -50%; display: flex; gap: 12px; }
+  #bar [aria-pressed=false] { background: var(--text); color: #111; }
+  #hangup { background: var(--red); border-color: var(--red); color: #fff; }
+</style>
+
+<main id="home">
+  <h1>portal-call</h1>
+  <p>Calls go directly between the two of you, encrypted, with no server in between.</p>
+  <button id="start" class="primary">New call</button>
+  <form id="join">
+    <input id="ticket" aria-label="Ticket" placeholder="or paste a ticket" autocomplete="off" spellcheck="false">
+    <button>Join</button>
+  </form>
+  <p id="error" role="alert"></p>
+</main>
+
+<main id="waiting" hidden>
+  <div id="invite" hidden>
+    <img id="qr" alt="QR code with the ticket">
+    <p>Scan this with the phone app, or send the ticket to the other person. It works once, for 15 minutes.</p>
+    <code id="code"></code>
+  </div>
+  <p id="progress" role="status"></p>
+  <div class="row">
+    <button id="copy" hidden>Copy ticket</button>
+    <button id="cancel">Cancel</button>
+  </div>
+</main>
+
+<section id="call" hidden>
+  <video id="remote" autoplay playsinline></video>
+  <video id="local" autoplay playsinline muted></video>
+  <div id="note" role="status" hidden></div>
+  <div id="bar">
+    <button id="mic" aria-pressed="true">Mic on</button>
+    <button id="camera" aria-pressed="true">Camera on</button>
+    <button id="hangup">Hang up</button>
+  </div>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const token = new URLSearchParams(location.search).get('token');
+const post = async (path, body) => {
+  const r = await fetch(`/${path}?token=${token}`, { method: 'POST', body });
+  if (!r.ok) throw new Error((await r.text()).trim());
+};
+const send = message => post('send', JSON.stringify(message));
+
+let media, pc, peer, steps = Promise.resolve();
+
+function show(id) {
+  for (const s of ['home', 'waiting', 'call']) $(s).hidden = s !== id;
+}
+
+// The best we can get: a PC may have no camera, or no microphone.
+async function openMedia() {
+  const video = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
+  const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+  let error;
+  for (const want of [{ audio, video }, { audio }, { video }]) {
+    try { return await navigator.mediaDevices.getUserMedia(want); } catch (e) { error = e; }
+  }
+  throw new Error(error.name === 'NotAllowedError'
+    ? 'Allow the microphone and camera in your browser to call'
+    : 'No microphone or camera found');
+}
+
+async function begin(path, body) {
+  $('error').textContent = '';
+  try {
+    media = await openMedia();
+    $('invite').hidden = $('copy').hidden = true;
+    $('progress').textContent = 'Starting…';
+    show('waiting');
+    await post(path, body);
+  } catch (e) { end(e.message); }
+}
+
+function end(reason) {
+  pc?.close();
+  media?.getTracks().forEach(t => t.stop());
+  pc = media = undefined;
+  $('remote').srcObject = $('local').srcObject = null;
+  $('error').textContent = reason;
+  $('ticket').value = '';
+  show('home');
+}
+
+function note() {
+  const text = pc.connectionState === 'connected'
+    ? (!peer.mic && !peer.camera ? 'Their mic and camera are off' : !peer.mic ? 'Their mic is off' : !peer.camera ? 'Their camera is off' : '')
+    : pc.connectionState === 'disconnected' || pc.connectionState === 'failed' ? 'Bad connection…' : 'Connecting…';
+  $('note').textContent = text;
+  $('note').hidden = !text;
+}
+
+const track = kind => media.getTracks().find(t => t.kind === kind);
+
+function state() {
+  const s = { mic: !!track('audio')?.enabled, camera: !!track('video')?.enabled };
+  for (const [id, name] of [['mic', 'Mic'], ['camera', 'Camera']]) {
+    $(id).setAttribute('aria-pressed', s[id]);
+    $(id).textContent = `${name} ${s[id] ? 'on' : 'off'}`;
+    $(id).disabled = !track(id === 'mic' ? 'audio' : 'video');
+  }
+  return s;
+}
+
+async function connected(caller) {
+  peer = { mic: true, camera: true };
+  pc = new RTCPeerConnection({ bundlePolicy: 'max-bundle' });
+  pc.onconnectionstatechange = note;
+  const remote = new MediaStream();
+  pc.ontrack = e => remote.addTrack(e.track);
+  $('remote').srcObject = remote;
+  $('local').srcObject = media;
+  $('local').hidden = !track('video');
+  note();
+  show('call');
+  send({ type: 'state', ...state() });
+  if (caller) {
+    // Both kinds are always negotiated, so that this never has to be redone.
+    for (const kind of ['audio', 'video']) pc.addTransceiver(track(kind) ?? kind, { direction: 'sendrecv' });
+    await pc.setLocalDescription();
+    await send({ type: 'offer', sdp: pc.localDescription.sdp });
+  }
+}
+
+async function message(m) {
+  if (m.type === 'offer') {
+    await pc.setRemoteDescription({ type: 'offer', sdp: m.sdp });
+    for (const t of pc.getTransceivers()) {
+      t.direction = 'sendrecv';
+      await t.sender.replaceTrack(track(t.receiver.track.kind) ?? null);
+    }
+    await pc.setLocalDescription();
+    await send({ type: 'answer', sdp: pc.localDescription.sdp });
+  } else if (m.type === 'answer') {
+    await pc.setRemoteDescription({ type: 'answer', sdp: m.sdp });
+  } else if (m.type === 'state') {
+    peer = m;
+    note();
+  }
+}
+
+const on = {
+  ticket(ticket, link) {
+    $('qr').src = `/qr?token=${token}&text=${encodeURIComponent(link)}`;
+    $('code').textContent = ticket;
+    $('invite').hidden = $('copy').hidden = false;
+  },
+  progress(text) { $('progress').textContent = text; },
+  connected, message,
+  ended(kind, reason) { end(reason); },
+};
+const events = new EventSource(`/events?token=${token}`);
+// In order, each one waiting for the last.
+events.onmessage = e => {
+  const { name, a, b } = JSON.parse(e.data);
+  steps = steps.then(() => on[name](a, b)).catch(fail);
+};
+function fail(e) { console.error(e); post('hangup'); end(`Call failed: ${e.message}`); }
+
+const toggle = kind => () => { const t = track(kind); t.enabled = !t.enabled; send({ type: 'state', ...state() }); };
+$('mic').onclick = toggle('audio');
+$('camera').onclick = toggle('video');
+$('start').onclick = () => begin('start');
+$('join').onsubmit = e => { e.preventDefault(); begin('join', $('ticket').value); };
+$('hangup').onclick = $('cancel').onclick = () => post('hangup');
+$('copy').onclick = async () => {
+  await navigator.clipboard.writeText($('code').textContent);
+  $('copy').textContent = 'Copied';
+  setTimeout(() => $('copy').textContent = 'Copy ticket', 1500);
+};
+</script>
+</html>
