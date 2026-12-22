@@ -1,0 +1,35 @@
+# The Xcode project, made by XcodeGen: see `make ios` in ../Makefile.
+name: PortalCall
+options:
+  bundleIdPrefix: io.github.enriqueesanchz
+  deploymentTarget: { iOS: "16.0" }
+targets:
+  PortalCall:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings:
+      SWIFT_VERSION: "5.0"
+      PRODUCT_BUNDLE_IDENTIFIER: io.github.enriqueesanchz.portalcall
+      TARGETED_DEVICE_FAMILY: "1,2"
+      OTHER_LDFLAGS: -lresolv # for Go's net package
+    dependencies:
+      - { framework: Frameworks/Call.xcframework, embed: false } # ../call, static
+      - { framework: Frameworks/WebRTC.xcframework }
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: portal-call
+        CFBundleShortVersionString: "0.1"
+        CFBundleURLTypes:
+          - { CFBundleURLName: io.github.enriqueesanchz.portalcall, CFBundleURLSchemes: [portal-call] }
+        NSMicrophoneUsageDescription: So that the other person hears you.
+        NSLocalNetworkUsageDescription: To call people who are on the same network.
+        UIBackgroundModes: [audio]
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight

@@ -57,3 +57,40 @@ e2e: infra pc
 # network, with Chrome and Firefox. The app must be installed (make install).
 e2e-phone: infra pc
 	$(WITH_INFRA) INFRA=$$(ip -4 route get 1.1.1.1 | sed -n 's/.*src \([0-9.]*\).*/\1/p') node test/phone.mjs
+
+# The iPhone app. It needs a Mac with Xcode, Go and XcodeGen.
+WEBRTC := 150.7871.10
+WEBRTC_SHA := 932388d130d5ff97adcee4a03f217a66f5ed24826d498e41bf4f45875e3bd572
+FRAMEWORKS := ios/Frameworks
+XCODEBUILD := xcodebuild -quiet -project ios/PortalCall.xcodeproj -scheme PortalCall \
+	-derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO
+
+$(FRAMEWORKS)/WebRTC.xcframework:
+	mkdir -p $(FRAMEWORKS)
+	curl -fsSLo $(FRAMEWORKS)/w.zip https://github.com/webrtc-sdk/Specs/releases/download/$(WEBRTC)/WebRTC.xcframework.zip
+	echo '$(WEBRTC_SHA)  $(FRAMEWORKS)/w.zip' | shasum -a 256 -c
+	unzip -q $(FRAMEWORKS)/w.zip 'WebRTC.xcframework/*' -d $(FRAMEWORKS)
+	rm $(FRAMEWORKS)/w.zip
+
+.PHONY: ios-project ios-sim ipa e2e-ios
+ios-project: $(FRAMEWORKS)/WebRTC.xcframework
+	GOBIN=$(CURDIR)/bin go install golang.org/x/mobile/cmd/gomobile golang.org/x/mobile/cmd/gobind
+	PATH=$(CURDIR)/bin:$$PATH gomobile bind -trimpath -ldflags='-s -w' -target ios,iossimulator -iosversion 16.0 \
+		-o $(FRAMEWORKS)/Call.xcframework ./call
+	xcodegen -q -s ios/project.yml
+
+# For the simulator, installed on the booted one.
+ios-sim: ios-project
+	$(XCODEBUILD) -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=arm64 build
+	xcrun simctl install booted ios/build/Build/Products/Debug-iphonesimulator/PortalCall.app
+
+# For a real iPhone. It is not signed: SideStore and the like do that.
+ipa: ios-project
+	$(XCODEBUILD) -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' build
+	rm -rf ios/build/ipa && mkdir -p ios/build/ipa/Payload bin
+	cp -R ios/build/Build/Products/Release-iphoneos/PortalCall.app ios/build/ipa/Payload/
+	cd ios/build/ipa && zip -qr $(CURDIR)/bin/portal-call.ipa Payload
+
+# Real calls between Chrome and the app in the simulator (make ios-sim first).
+e2e-ios: infra pc
+	$(WITH_INFRA) node test/ios.mjs

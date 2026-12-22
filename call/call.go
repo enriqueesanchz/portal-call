@@ -1,5 +1,5 @@
 // Package call connects two sides of a video call over portal. It is what
-// the Android app (through gomobile) and the PC program share: WebRTC does
+// the phone apps (through gomobile) and the PC program share: WebRTC does
 // the media in each, and this package carries its packets and messages.
 //
 // Its API only uses types that gomobile can translate.

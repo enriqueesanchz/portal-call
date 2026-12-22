@@ -19,6 +19,11 @@ make link      # Linux: opens portal-call: links with bin/portal-call
 make install   # builds it and installs it on the phone that adb sees
 ```
 
+The iPhone app is a first version, with audio only. `make ipa` builds it on a
+Mac, unsigned; GitHub Actions does it on every push and keeps it as an
+artifact. To install it without paying Apple, sign it with your own Apple ID
+using SideStore or the like, and renew it every 7 days.
+
 `make image` accepts the Android SDK licences.
 
 On a PC, `bin/portal-call` opens the call page in your browser; Chrome and
@@ -72,6 +77,8 @@ make test        # the Go core
 make e2e         # a call between two headless Chromes
 make e2e-phone   # calls between Chrome or Firefox and the app on a phone or
                  # emulator (make install first)
+make e2e-ios     # calls between Chrome and the app in the iOS simulator, on a
+                 # Mac (make ios-sim first)
 ```
 
 `SHOTS=dir` saves screenshots.

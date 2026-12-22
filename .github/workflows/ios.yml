@@ -1,0 +1,49 @@
+# Builds the iPhone app and calls it in the simulator. The .ipa is in the
+# run's artifacts.
+name: iOS
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: portal-call
+    steps:
+      - uses: actions/checkout@v7
+        with: { path: portal-call }
+      - uses: actions/checkout@v7
+        with: { repository: enriqueesanchz/portal, path: portal }
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: portal-call/go.mod
+          cache-dependency-path: portal-call/go.sum
+      - run: brew install xcodegen
+      - run: make ipa
+      - uses: actions/upload-artifact@v7
+        with:
+          name: portal-call-ipa
+          path: portal-call/bin/portal-call.ipa
+      - name: boot a simulator
+        run: xcrun simctl bootstatus "$(xcrun simctl create test 'iPhone 17')" -b
+      - run: make ios-sim
+      - run: mkdir shots && make e2e-ios
+        env:
+          CHROME: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+          SHOTS: ${{ github.workspace }}/portal-call/shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots
+          path: portal-call/shots
