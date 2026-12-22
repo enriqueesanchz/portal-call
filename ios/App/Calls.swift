@@ -21,6 +21,7 @@ final class Calls: ObservableObject {
     @Published private(set) var peerVideo: RTCVideoTrack?
     @Published private(set) var connection = RTCPeerConnectionState.new
     @Published var typed = ""
+    @Published var scanning = false
 
     private var call: CallCall?
     private var media: Media?
@@ -38,9 +39,27 @@ final class Calls: ObservableObject {
 
     func start() { begin { $0.start() } }
 
-    func join() {
-        guard let ticket = check(typed) else { return }
+    func join(_ text: String) {
+        guard let ticket = check(text) else { return }
         begin { $0.join(ticket) }
+    }
+
+    func scan() {
+        guard AVCaptureDevice.default(for: .video) != nil else {
+            error = "This device has no camera"
+            return
+        }
+        AVCaptureDevice.requestAccess(for: .video) { granted in
+            DispatchQueue.main.async {
+                self.error = granted ? "" : "Allow the camera in Settings to scan"
+                self.scanning = granted
+            }
+        }
+    }
+
+    func scanned(_ text: String) {
+        scanning = false
+        join(text)
     }
 
     /// A link only fills the ticket in: the user decides whether to call.
@@ -203,10 +222,7 @@ final class Calls: ObservableObject {
         stun = args.string(forKey: "stun") ?? ""
         dht = args.string(forKey: "dht") ?? ""
         if args.bool(forKey: "start") { start() }
-        if let ticket = args.string(forKey: "join") {
-            typed = ticket
-            join()
-        }
+        if let ticket = args.string(forKey: "join") { join(ticket) }
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
             self.media?.received { NSLog("portal-call audio %d, frames %d", $0, $1) }
         }

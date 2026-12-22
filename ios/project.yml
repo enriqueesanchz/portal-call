@@ -23,7 +23,7 @@ targets:
         CFBundleShortVersionString: "0.1"
         CFBundleURLTypes:
           - { CFBundleURLName: io.github.enriqueesanchz.portalcall, CFBundleURLSchemes: [portal-call] }
-        NSCameraUsageDescription: So that the other person sees you.
+        NSCameraUsageDescription: So that the other person sees you, and to scan QR codes.
         NSMicrophoneUsageDescription: So that the other person hears you.
         NSLocalNetworkUsageDescription: To call people who are on the same network.
         UIBackgroundModes: [audio]

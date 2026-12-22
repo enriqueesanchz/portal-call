@@ -25,14 +25,28 @@ struct ContentView: View {
         Text("Calls go directly between the two of you, encrypted, with no server in between.")
             .foregroundStyle(.secondary)
         Button("New call") { calls.start() }.buttonStyle(.borderedProminent)
-        TextField("Paste a ticket", text: $calls.typed)
+        Button("Scan a QR code") { calls.scan() }
+            .sheet(isPresented: $calls.scanning) { scanner }
+        TextField("or paste a ticket", text: $calls.typed)
             .textFieldStyle(.roundedBorder)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .submitLabel(.go)
-            .onSubmit { calls.join() }
-        Button("Join") { calls.join() }
+            .onSubmit { calls.join(calls.typed) }
+        Button("Join") { calls.join(calls.typed) }
         Text(calls.error).foregroundStyle(.red)
+    }
+
+    private var scanner: some View {
+        NavigationStack {
+            Scanner { calls.scanned($0) }
+                .ignoresSafeArea()
+                .overlay(alignment: .bottom) {
+                    Text("Scan the QR code on the other person's screen")
+                        .padding(12).background(.black.opacity(0.6), in: Capsule()).padding()
+                }
+                .toolbar { Button("Cancel") { calls.scanning = false } }
+        }
     }
 
     @ViewBuilder private var waiting: some View {

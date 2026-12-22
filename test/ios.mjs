@@ -41,6 +41,12 @@ test(async () => {
     simctl('privacy', 'booted', 'grant', 'microphone', app);
     const a = await pc();
 
+    if (process.env.SHOTS) {
+      launch();
+      await sleep(5000);
+      shot('ios-home');
+    }
+
     console.log('the PC calls');
     await a.js(`void $('start').click()`);
     launch('-join', await a.until(`$('code').textContent`));
